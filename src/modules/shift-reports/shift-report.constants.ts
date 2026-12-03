@@ -22,6 +22,9 @@ export const CHIPPER_OPTIONS = [
 
 export type ChipperTypeValue = (typeof CHIPPER_OPTIONS)[number]["value"];
 
+export const DEFAULT_FILTER_CHIPPER: ChipperTypeValue =
+  CHIPPER_OPTIONS[0].value;
+
 export const CHIPPER_LABEL_MAP: Record<ChipperTypeValue, string> = {
   HHQ_16: "HHQ 16",
   CAMURA_1: "Camura 1",

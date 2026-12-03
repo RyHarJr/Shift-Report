@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AppHeader } from "@/components/shared/AppHeader";
 import { AdminDashboardClient } from "@/components/shift-report/AdminDashboardClient";
 import { getCurrentAdmin } from "@/modules/auth/auth.service";
+import { DEFAULT_FILTER_CHIPPER } from "@/modules/shift-reports/shift-report.constants";
 import {
   toShiftReportChartDTO,
   toShiftReportListDTO,
@@ -31,8 +32,12 @@ async function AdminDashboardContent() {
   }
 
   const [listResult, chartSeries] = await Promise.all([
-    shiftReportService.listReports({ page: 1, limit: 10 }),
-    shiftReportService.getChartData({}),
+    shiftReportService.listReports({
+      page: 1,
+      limit: 10,
+      chipperType: DEFAULT_FILTER_CHIPPER,
+    }),
+    shiftReportService.getChartData({ chipperType: DEFAULT_FILTER_CHIPPER }),
   ]);
 
   const initialItems = listResult.items.map(toShiftReportListDTO);

@@ -22,10 +22,12 @@ import {
   CHART_DEFINITIONS,
   CHIPPER_LABEL_MAP,
   CHIPPER_OPTIONS,
+  DEFAULT_FILTER_CHIPPER,
   DEFAULT_SELECTED_CHARTS,
   MAX_ACTIVE_CHARTS,
   SHIFT_OPTIONS,
   type ChartId,
+  type ChipperTypeValue,
 } from "@/modules/shift-reports/shift-report.constants";
 import type {
   ShiftReportChartDTO,
@@ -94,7 +96,7 @@ function getServerChartPrefsSnapshot(): ChartId[] {
 }
 
 interface FilterState {
-  chipperType: string;
+  chipperType: ChipperTypeValue;
   shift: string;
   dateFrom: string;
   dateTo: string;
@@ -114,8 +116,8 @@ interface AdminDashboardClientProps {
   initialChartPoints: ShiftReportChartDTO[];
 }
 
-const EMPTY_FILTERS: FilterState = {
-  chipperType: "ALL",
+const DEFAULT_FILTERS: FilterState = {
+  chipperType: DEFAULT_FILTER_CHIPPER,
   shift: "ALL",
   dateFrom: "",
   dateTo: "",
@@ -124,9 +126,7 @@ const EMPTY_FILTERS: FilterState = {
 
 function buildQueryParams(filters: FilterState, page?: number): URLSearchParams {
   const params = new URLSearchParams();
-  if (filters.chipperType && filters.chipperType !== "ALL") {
-    params.set("chipperType", filters.chipperType);
-  }
+  params.set("chipperType", filters.chipperType);
   if (filters.shift && filters.shift !== "ALL") {
     params.set("shift", filters.shift);
   }
@@ -172,9 +172,9 @@ export function AdminDashboardClient({
   const router = useRouter();
   const { showToast } = useToast();
 
-  const [draftFilters, setDraftFilters] = useState<FilterState>(EMPTY_FILTERS);
+  const [draftFilters, setDraftFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [appliedFilters, setAppliedFilters] =
-    useState<FilterState>(EMPTY_FILTERS);
+    useState<FilterState>(DEFAULT_FILTERS);
 
   const [items, setItems] = useState<ShiftReportListDTO[]>(initialItems);
   const [meta, setMeta] = useState<PaginationMeta>(initialMeta);
@@ -209,7 +209,7 @@ export function AdminDashboardClient({
   }
 
   const hasActiveFilter =
-    appliedFilters.chipperType !== "ALL" ||
+    appliedFilters.chipperType !== DEFAULT_FILTER_CHIPPER ||
     appliedFilters.shift !== "ALL" ||
     Boolean(appliedFilters.dateFrom) ||
     Boolean(appliedFilters.dateTo) ||
@@ -339,9 +339,9 @@ export function AdminDashboardClient({
   }
 
   function handleResetFilters() {
-    setDraftFilters(EMPTY_FILTERS);
-    setAppliedFilters(EMPTY_FILTERS);
-    void fetchDashboardData(EMPTY_FILTERS, 1);
+    setDraftFilters(DEFAULT_FILTERS);
+    setAppliedFilters(DEFAULT_FILTERS);
+    void fetchDashboardData(DEFAULT_FILTERS, 1);
   }
 
   function handlePageChange(nextPage: number) {
@@ -491,15 +491,17 @@ export function AdminDashboardClient({
             <select
               id="filter-chipper"
               value={draftFilters.chipperType}
-              onChange={(e) =>
-                setDraftFilters((prev) => ({
-                  ...prev,
-                  chipperType: e.target.value,
-                }))
-              }
+              onChange={(e) => {
+                const nextFilters: FilterState = {
+                  ...draftFilters,
+                  chipperType: e.target.value as ChipperTypeValue,
+                };
+                setDraftFilters(nextFilters);
+                setAppliedFilters(nextFilters);
+                void fetchDashboardData(nextFilters, 1);
+              }}
               className="flex h-10 w-full rounded border border-border bg-surface px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              <option value="ALL">Semua Chipper</option>
               {CHIPPER_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
