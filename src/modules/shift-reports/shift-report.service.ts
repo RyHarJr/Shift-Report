@@ -147,6 +147,11 @@ export const shiftReportService = {
     return shiftReportRepository.findChartSeries(parsed);
   },
 
+  async getChipperAverages(rawQuery: unknown) {
+    const parsed = shiftReportQuerySchema.parse(rawQuery);
+    return shiftReportRepository.findChipperAverages(parsed);
+  },
+
   async getExportReports(rawQuery: unknown) {
     const parsed = shiftReportQuerySchema.parse(rawQuery);
     return shiftReportRepository.findForExport(parsed);

@@ -136,3 +136,52 @@ export const ALL_SUMMARY_SIX_CHARTS: ChartId[] = [
   "moisture",
 ];
 
+export const CHIPPER_CHART_COLORS: Record<ChipperTypeValue, string> = {
+  HHQ_16: "#005A9C",
+  CAMURA_1: "#E11D48",
+  CAMURA_2: "#16A34A",
+};
+
+export type AvgBarMetricKey =
+  | "oversize"
+  | "overthick"
+  | "osPlusOt"
+  | "totalAccept"
+  | "pin"
+  | "fines"
+  | "pinPlusFines";
+
+export interface AvgBarMetricTarget {
+  operator: "<" | ">";
+  threshold: number;
+  badgeLabel: string;
+}
+
+export interface AvgBarMetricDefinition {
+  key: AvgBarMetricKey;
+  label: string;
+  target?: AvgBarMetricTarget;
+}
+
+export const AVG_BAR_METRICS: readonly AvgBarMetricDefinition[] = [
+  { key: "oversize", label: "Oversize (%)" },
+  { key: "overthick", label: "Overthick (%)" },
+  {
+    key: "osPlusOt",
+    label: "OS+OT",
+    target: { operator: "<", threshold: 10, badgeLabel: "OS+OT < 10%" },
+  },
+  {
+    key: "totalAccept",
+    label: "Total Accept (%)",
+    target: { operator: ">", threshold: 81, badgeLabel: "TA > 81%" },
+  },
+  { key: "pin", label: "Pin (%)" },
+  { key: "fines", label: "Fines (%)" },
+  {
+    key: "pinPlusFines",
+    label: "P+F (%)",
+    target: { operator: "<", threshold: 6, badgeLabel: "P+F < 6%" },
+  },
+] as const;
+

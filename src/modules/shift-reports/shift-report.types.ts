@@ -142,3 +142,15 @@ export interface ShiftReportChartDTO {
   pinPlusFines: number;
 }
 
+export interface ChipperAverageSummaryDTO {
+  chipperType: ChipperTypeValue;
+  count: number;
+  oversize: number | null;
+  overthick: number | null;
+  osPlusOt: number | null;
+  totalAccept: number | null;
+  pin: number | null;
+  fines: number | null;
+  pinPlusFines: number | null;
+}
+

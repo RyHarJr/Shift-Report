@@ -180,13 +180,13 @@ export function ChipQualityCharts({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
         {/* Left: Single Large Combined Multi-Line Chart */}
-        <div className="lg:col-span-8 xl:col-span-9 order-2 lg:order-1">
+        <div className="lg:col-span-8 xl:col-span-9 order-2 lg:order-1 flex flex-col">
           {loading ? (
-            <div className="h-[420px] rounded border border-border bg-surface-muted/40 p-4 animate-pulse" />
+            <div className="min-h-[420px] flex-1 rounded border border-border bg-surface-muted/40 p-4 animate-pulse" />
           ) : activeDefinitions.length === 0 ? (
-            <div className="flex h-[380px] flex-col items-center justify-center rounded border border-dashed border-border bg-background/60 px-6 py-10 text-center">
+            <div className="flex flex-1 min-h-[380px] flex-col items-center justify-center rounded border border-dashed border-border bg-background/60 px-6 py-10 text-center">
               <BarChart3
                 className="size-9 text-muted-foreground mb-3"
                 aria-hidden="true"
@@ -217,9 +217,9 @@ export function ChipQualityCharts({
               </div>
             </div>
           ) : (
-            <div className="rounded border border-border bg-background/40 p-3 sm:p-4">
+            <div className="flex flex-1 flex-col rounded border border-border bg-background/40 p-3 sm:p-4">
               {/* Compact Active Line Summary Chips */}
-              <div className="mb-3 sm:mb-4 flex flex-wrap items-center gap-1.5 sm:gap-2 border-b border-border pb-2.5 sm:pb-3">
+              <div className="mb-3 sm:mb-4 shrink-0 flex flex-wrap items-center gap-1.5 sm:gap-2 border-b border-border pb-2.5 sm:pb-3">
                 {activeDefinitions.map((line) => {
                   const latestRow =
                     chartRows.length > 0
@@ -268,57 +268,59 @@ export function ChipQualityCharts({
               </div>
 
               {chartRows.length === 0 ? (
-                <div className="flex h-80 items-center justify-center rounded border border-dashed border-border bg-surface/60 px-4 text-center text-xs text-muted-foreground">
+                <div className="flex flex-1 min-h-80 items-center justify-center rounded border border-dashed border-border bg-surface/60 px-4 text-center text-xs text-muted-foreground">
                   Tidak ada data inspeksi untuk filter yang dipilih.
                 </div>
               ) : (
-                <div className="h-72 sm:h-[420px] w-full min-w-0">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart
-                      data={chartRows}
-                      margin={{ top: 10, right: 12, left: -12, bottom: 8 }}
-                    >
-                      <CartesianGrid
-                        stroke="#E2E8F0"
-                        strokeDasharray="3 3"
-                        vertical={false}
-                      />
-                      <XAxis
-                        dataKey="axisLabel"
-                        tick={{ fontSize: 11, fill: "#475569" }}
-                        tickLine={false}
-                        axisLine={{ stroke: "#CBD5E1" }}
-                        minTickGap={16}
-                      />
-                      <YAxis
-                        tick={{ fontSize: 11, fill: "#475569" }}
-                        tickLine={false}
-                        axisLine={false}
-                        unit="%"
-                        width={44}
-                      />
-                      <Tooltip content={<ChartTooltipContent />} />
-                      <Legend
-                        wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }}
-                        iconType="circle"
-                        iconSize={8}
-                      />
-
-                      {activeDefinitions.map((line) => (
-                        <Line
-                          key={line.id}
-                          type="monotone"
-                          dataKey={line.id}
-                          name={line.label}
-                          stroke={line.color}
-                          strokeWidth={2.5}
-                          dot={{ r: 3.5, strokeWidth: 1.5, fill: "#FFFFFF" }}
-                          activeDot={{ r: 6 }}
-                          isAnimationActive={false}
+                <div className="relative flex-1 min-h-72 sm:min-h-[420px] w-full min-w-0">
+                  <div className="absolute inset-0">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart
+                        data={chartRows}
+                        margin={{ top: 10, right: 12, left: -12, bottom: 8 }}
+                      >
+                        <CartesianGrid
+                          stroke="#E2E8F0"
+                          strokeDasharray="3 3"
+                          vertical={false}
                         />
-                      ))}
-                    </LineChart>
-                  </ResponsiveContainer>
+                        <XAxis
+                          dataKey="axisLabel"
+                          tick={{ fontSize: 11, fill: "#475569" }}
+                          tickLine={false}
+                          axisLine={{ stroke: "#CBD5E1" }}
+                          minTickGap={16}
+                        />
+                        <YAxis
+                          tick={{ fontSize: 11, fill: "#475569" }}
+                          tickLine={false}
+                          axisLine={false}
+                          unit="%"
+                          width={44}
+                        />
+                        <Tooltip content={<ChartTooltipContent />} />
+                        <Legend
+                          wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }}
+                          iconType="circle"
+                          iconSize={8}
+                        />
+
+                        {activeDefinitions.map((line) => (
+                          <Line
+                            key={line.id}
+                            type="monotone"
+                            dataKey={line.id}
+                            name={line.label}
+                            stroke={line.color}
+                            strokeWidth={2.5}
+                            dot={{ r: 3.5, strokeWidth: 1.5, fill: "#FFFFFF" }}
+                            activeDot={{ r: 6 }}
+                            isAnimationActive={false}
+                          />
+                        ))}
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
                 </div>
               )}
             </div>
@@ -328,7 +330,7 @@ export function ChipQualityCharts({
         {/* Right: Line Selector Panel (Max 6 Lines) */}
         <aside
           aria-label="Pilihan Garis Grafik"
-          className="lg:col-span-4 xl:col-span-3 order-1 lg:order-2 rounded border border-border bg-background/70 p-3.5"
+          className="lg:col-span-4 xl:col-span-3 order-1 lg:order-2 flex flex-col rounded border border-border bg-background/70 p-3.5"
         >
           <div className="mb-3 flex items-center justify-between gap-2">
             <div>
@@ -398,7 +400,7 @@ export function ChipQualityCharts({
           <div
             role="group"
             aria-label="Daftar metrik garis grafik chip quality"
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-1 max-h-56 lg:max-h-96 overflow-y-auto pr-1.5 border-t border-border pt-2"
+            className="mb-3 grid flex-1 grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 content-start gap-1 max-h-56 lg:max-h-96 overflow-y-auto pr-1.5 border-t border-border pt-2"
           >
             {CHART_DEFINITIONS.map((def) => {
               const checked = selectedCharts.includes(def.id);
@@ -447,7 +449,7 @@ export function ChipQualityCharts({
             })}
           </div>
 
-          <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-3">
+          <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-3">
             <Button
               type="button"
               variant="outline"

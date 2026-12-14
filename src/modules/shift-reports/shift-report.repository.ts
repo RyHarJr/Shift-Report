@@ -1,7 +1,10 @@
 import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { roundDecimal } from "@/lib/utils";
+import { CHIPPER_OPTIONS } from "./shift-report.constants";
 import type { ShiftReportQueryInput } from "./shift-report.schema";
+import type { ChipperAverageSummaryDTO } from "./shift-report.types";
 
 const listItemSelect = {
   id: true,
@@ -136,6 +139,65 @@ export const shiftReportRepository = {
       take: maxPoints,
     });
     return rows;
+  },
+
+  async findChipperAverages(
+    query: Omit<ShiftReportQueryInput, "page" | "limit" | "chipperType">,
+  ): Promise<ChipperAverageSummaryDTO[]> {
+    const where = buildWhereClause({ ...query, chipperType: "ALL" });
+    const grouped = await prisma.shiftReport.groupBy({
+      by: ["chipperType"],
+      where,
+      _count: { _all: true },
+      _avg: {
+        oversize: true,
+        overthick: true,
+        totalAccept: true,
+        pin: true,
+        fines: true,
+        pinPlusFines: true,
+      },
+    });
+
+    const byChipper = new Map(grouped.map((row) => [row.chipperType, row]));
+
+    return CHIPPER_OPTIONS.map(({ value: chipperType }) => {
+      const row = byChipper.get(chipperType);
+      const count = row?._count._all ?? 0;
+
+      if (!row || count === 0) {
+        return {
+          chipperType,
+          count: 0,
+          oversize: null,
+          overthick: null,
+          osPlusOt: null,
+          totalAccept: null,
+          pin: null,
+          fines: null,
+          pinPlusFines: null,
+        };
+      }
+
+      const avgOversize = row._avg.oversize ?? 0;
+      const avgOverthick = row._avg.overthick ?? 0;
+      const avgTotalAccept = row._avg.totalAccept ?? 0;
+      const avgPin = row._avg.pin ?? 0;
+      const avgFines = row._avg.fines ?? 0;
+      const avgPinPlusFines = row._avg.pinPlusFines ?? 0;
+
+      return {
+        chipperType,
+        count,
+        oversize: roundDecimal(avgOversize, 2),
+        overthick: roundDecimal(avgOverthick, 2),
+        osPlusOt: roundDecimal(avgOversize + avgOverthick, 2),
+        totalAccept: roundDecimal(avgTotalAccept, 2),
+        pin: roundDecimal(avgPin, 2),
+        fines: roundDecimal(avgFines, 2),
+        pinPlusFines: roundDecimal(avgPinPlusFines, 2),
+      };
+    });
   },
 
   async findForExport(

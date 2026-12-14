@@ -30,6 +30,7 @@ import {
   type ChipperTypeValue,
 } from "@/modules/shift-reports/shift-report.constants";
 import type {
+  ChipperAverageSummaryDTO,
   ShiftReportChartDTO,
   ShiftReportListDTO,
 } from "@/modules/shift-reports/shift-report.types";
@@ -47,6 +48,23 @@ const LazyChipQualityCharts = dynamic(
         className="h-96 rounded-lg border border-border bg-surface p-5 animate-pulse"
         aria-busy="true"
         aria-label="Memuat modul grafik"
+      />
+    ),
+  },
+);
+
+const LazyChipQualityAvgBarChart = dynamic(
+  () =>
+    import("./ChipQualityAvgBarChart").then((mod) => ({
+      default: mod.ChipQualityAvgBarChart,
+    })),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className="h-96 rounded-lg border border-border bg-surface p-5 animate-pulse"
+        aria-busy="true"
+        aria-label="Memuat grafik batang rata-rata"
       />
     ),
   },
@@ -114,6 +132,7 @@ interface AdminDashboardClientProps {
   initialItems: ShiftReportListDTO[];
   initialMeta: PaginationMeta;
   initialChartPoints: ShiftReportChartDTO[];
+  initialChipperAverages: ChipperAverageSummaryDTO[];
 }
 
 const DEFAULT_FILTERS: FilterState = {
@@ -146,6 +165,23 @@ function buildQueryParams(filters: FilterState, page?: number): URLSearchParams 
   return params;
 }
 
+function buildAveragesQueryParams(filters: FilterState): URLSearchParams {
+  const params = new URLSearchParams();
+  if (filters.shift && filters.shift !== "ALL") {
+    params.set("shift", filters.shift);
+  }
+  if (filters.dateFrom) {
+    params.set("dateFrom", filters.dateFrom);
+  }
+  if (filters.dateTo) {
+    params.set("dateTo", filters.dateTo);
+  }
+  if (filters.search.trim()) {
+    params.set("search", filters.search.trim());
+  }
+  return params;
+}
+
 /**
  * Parses an HTTP response body as JSON only when content exists (returns null for 204/empty bodies).
  */
@@ -168,6 +204,7 @@ export function AdminDashboardClient({
   initialItems,
   initialMeta,
   initialChartPoints,
+  initialChipperAverages,
 }: AdminDashboardClientProps) {
   const router = useRouter();
   const { showToast } = useToast();
@@ -180,9 +217,13 @@ export function AdminDashboardClient({
   const [meta, setMeta] = useState<PaginationMeta>(initialMeta);
   const [chartPoints, setChartPoints] =
     useState<ShiftReportChartDTO[]>(initialChartPoints);
+  const [chipperAverages, setChipperAverages] = useState<
+    ChipperAverageSummaryDTO[]
+  >(initialChipperAverages);
 
   const [tableLoading, setTableLoading] = useState(false);
   const [chartLoading, setChartLoading] = useState(false);
+  const [avgLoading, setAvgLoading] = useState(false);
 
   const selectedCharts = useSyncExternalStore(
     subscribeChartPrefs,
@@ -272,23 +313,39 @@ export function AdminDashboardClient({
     }
   }
 
-  async function fetchDashboardData(filters: FilterState, page: number) {
+  async function fetchDashboardData(
+    filters: FilterState,
+    page: number,
+    options?: { refetchAverages?: boolean },
+  ) {
+    const shouldRefetchAverages = options?.refetchAverages ?? true;
     setTableLoading(true);
     setChartLoading(true);
+    if (shouldRefetchAverages) {
+      setAvgLoading(true);
+    }
     try {
       const listQuery = buildQueryParams(filters, page);
       const chartQuery = buildQueryParams(filters);
+      const avgQuery = buildAveragesQueryParams(filters);
 
-      const [listRes, chartRes] = await Promise.all([
+      const avgUrl = avgQuery.toString()
+        ? `/api/shift-reports/averages?${avgQuery.toString()}`
+        : "/api/shift-reports/averages";
+
+      const [listRes, chartRes, avgRes] = await Promise.all([
         fetch(`/api/shift-reports?${listQuery.toString()}`, {
           cache: "no-store",
         }),
         fetch(`/api/shift-reports/charts?${chartQuery.toString()}`, {
           cache: "no-store",
         }),
+        shouldRefetchAverages
+          ? fetch(avgUrl, { cache: "no-store" })
+          : Promise.resolve(null),
       ]);
 
-      const [listJson, chartJson] = await Promise.all([
+      const [listJson, chartJson, avgJson] = await Promise.all([
         readJsonSafely<{
           success: boolean;
           data?: ShiftReportListDTO[];
@@ -300,6 +357,13 @@ export function AdminDashboardClient({
           data?: ShiftReportChartDTO[];
           error?: { message?: string };
         }>(chartRes),
+        avgRes
+          ? readJsonSafely<{
+              success: boolean;
+              data?: ChipperAverageSummaryDTO[];
+              error?: { message?: string };
+            }>(avgRes)
+          : Promise.resolve(null),
       ]);
 
       if (
@@ -317,10 +381,22 @@ export function AdminDashboardClient({
           chartJson?.error?.message || "Gagal memuat data grafik.",
         );
       }
+      if (
+        shouldRefetchAverages &&
+        (!avgRes || !avgRes.ok || !avgJson?.success || !avgJson.data)
+      ) {
+        throw new Error(
+          avgJson?.error?.message ||
+            "Gagal memuat data rata-rata kualitas chip.",
+        );
+      }
 
       setItems(listJson.data);
       setMeta(listJson.meta);
       setChartPoints(chartJson.data);
+      if (shouldRefetchAverages && avgJson?.data) {
+        setChipperAverages(avgJson.data);
+      }
     } catch (error) {
       showToast(
         error instanceof Error ? error.message : "Gagal memperbarui dashboard.",
@@ -329,6 +405,9 @@ export function AdminDashboardClient({
     } finally {
       setTableLoading(false);
       setChartLoading(false);
+      if (shouldRefetchAverages) {
+        setAvgLoading(false);
+      }
     }
   }
 
@@ -496,9 +575,16 @@ export function AdminDashboardClient({
                   ...draftFilters,
                   chipperType: e.target.value as ChipperTypeValue,
                 };
+                const nonChipperFiltersChanged =
+                  nextFilters.shift !== appliedFilters.shift ||
+                  nextFilters.dateFrom !== appliedFilters.dateFrom ||
+                  nextFilters.dateTo !== appliedFilters.dateTo ||
+                  nextFilters.search.trim() !== appliedFilters.search.trim();
                 setDraftFilters(nextFilters);
                 setAppliedFilters(nextFilters);
-                void fetchDashboardData(nextFilters, 1);
+                void fetchDashboardData(nextFilters, 1, {
+                  refetchAverages: nonChipperFiltersChanged,
+                });
               }}
               className="flex h-10 w-full rounded border border-border bg-surface px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
@@ -618,6 +704,16 @@ export function AdminDashboardClient({
           </div>
         </form>
       </section>
+
+      {/* Chipper Comparison Average Bar Chart */}
+      <LazyChipQualityAvgBarChart
+        data={chipperAverages}
+        dateFrom={appliedFilters.dateFrom}
+        dateTo={appliedFilters.dateTo}
+        shift={appliedFilters.shift}
+        search={appliedFilters.search}
+        loading={avgLoading}
+      />
 
       {/* Analytics Charts + Right Selector Panel */}
       <LazyChipQualityCharts

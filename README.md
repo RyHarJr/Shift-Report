@@ -20,6 +20,7 @@ Formulir digital terstruktur yang mengikuti format lembar inspeksi standar 2 hal
 - **Autentikasi Admin (`/admin/login`)**: Login berbasis username dan password dengan cookie sesi terenkripsi JWT (`jose`) dan pencatatan sesi di tabel `admin_sessions` (diproteksi melalui [src/proxy.ts](src/proxy.ts)).
 - **Filter & Pencarian**: Saring laporan berdasarkan rentang tanggal, chipper, shift, maupun pencarian teks bebas.
 - **Grafik Tren Kualitas Chip (`Recharts`)**: Satu grafik garis gabungan interaktif dengan maksimal **6 metrik aktif bersamaan** (dapat dipilih dari `1.1`–`1.8`, `Total Accept`, dan `P+F`; preferensi tersimpan di `localStorage`).
+- **Grafik Batang Rata-Rata Kualitas Chip (`Recharts`)**: Grafik batang terkelompok membandingkan rata-rata seluruh laporan `HHQ 16`, `Camura 1`, dan `Camura 2` untuk 7 metrik (`Oversize`, `Overthick`, `OS+OT`, `Total Accept`, `Pin`, `Fines`, `P+F`) lengkap dengan garis target (`OS+OT < 10%`, `TA > 81%`, `P+F < 6%`), indikator segitiga status, dan sinkronisasi filter tanggal/shift/pencarian.
 - **Manajemen Laporan**: Pagination daftar laporan dengan aksi Lihat/Cetak, Edit (`/admin/reports/[id]/edit`), Export PDF, dan Hapus laporan.
 
 ### 3. Cetak & Export PDF (`/admin/reports/[id]` & `/api/shift-reports/[id]/pdf`)
@@ -167,6 +168,7 @@ Buka aplikasi di browser:
 | `/api/shift-reports` | `GET` | Admin | Mengambil daftar laporan dengan filter & pagination |
 | `/api/shift-reports/excel` | `GET` | Admin | Mengunduh rekap semua laporan sesuai filter ke format Excel (`.xlsx`) |
 | `/api/shift-reports/charts` | `GET` | Admin | Mengambil data deret waktu untuk grafik kualitas chip |
+| `/api/shift-reports/averages` | `GET` | Admin | Mengambil agregasi rata-rata kualitas chip per chipper (HHQ 16, Camura 1, Camura 2) sesuai filter |
 | `/api/shift-reports/[id]` | `GET`, `PATCH`, `DELETE` | Admin | Mengambil detail, memperbarui, atau menghapus laporan |
 | `/api/shift-reports/[id]/pdf` | `GET` | Admin | Menghasilkan dan mengunduh file PDF Shift Report |
 | `/api/shift-reports/[id]/excel` | `GET` | Admin | Menghasilkan dan mengunduh file Excel (`.xlsx`) untuk 1 laporan |

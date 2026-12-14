@@ -18,6 +18,7 @@ function AdminDashboardSkeleton() {
         <div className="space-y-6 animate-pulse" aria-busy="true">
           <div className="h-44 rounded-lg border border-border bg-surface p-5" />
           <div className="h-96 rounded-lg border border-border bg-surface p-5" />
+          <div className="h-96 rounded-lg border border-border bg-surface p-5" />
           <div className="h-80 rounded-lg border border-border bg-surface p-5" />
         </div>
       </main>
@@ -31,13 +32,14 @@ async function AdminDashboardContent() {
     redirect("/admin/login");
   }
 
-  const [listResult, chartSeries] = await Promise.all([
+  const [listResult, chartSeries, chipperAverages] = await Promise.all([
     shiftReportService.listReports({
       page: 1,
       limit: 10,
       chipperType: DEFAULT_FILTER_CHIPPER,
     }),
     shiftReportService.getChartData({ chipperType: DEFAULT_FILTER_CHIPPER }),
+    shiftReportService.getChipperAverages({}),
   ]);
 
   const initialItems = listResult.items.map(toShiftReportListDTO);
@@ -51,6 +53,7 @@ async function AdminDashboardContent() {
           initialItems={initialItems}
           initialMeta={listResult.meta}
           initialChartPoints={initialChartPoints}
+          initialChipperAverages={chipperAverages}
         />
       </main>
     </div>
